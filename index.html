@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10152b">
+<title>Dragon Ball Ultimate Battle 2D — Fan Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10152b;color:#fff;font-family:system-ui,Arial;touch-action:none}#game{image-rendering:pixelated;image-rendering:crisp-edges}
+#game{display:block;width:100vw;height:100vh;background:#17284a}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;z-index:2}
+.panel{background:#081126cc;border:1px solid #ffffff40;border-radius:12px;padding:8px 12px;min-width:34%;box-shadow:0 4px 14px #0006}
+.name{font-size:13px;font-weight:800;margin-bottom:5px}.bar{height:11px;background:#3b2430;border-radius:10px;overflow:hidden;border:1px solid #ffffff55}.fill{height:100%;width:100%;background:linear-gradient(90deg,#28d879,#b9ff7b);transition:width .12s}
+#enemyFill{background:linear-gradient(90deg,#ff4d5a,#ffb14d)}
+#status{position:fixed;top:84px;left:50%;transform:translateX(-50%);font-weight:800;text-shadow:0 2px 4px #000;text-align:center;white-space:nowrap}
+#controls{position:fixed;inset:0;pointer-events:none}
+.pad{position:absolute;left:3%;bottom:5%;width:104px;height:104px;border-radius:50%;border:3px solid #e9efff;background:radial-gradient(circle at 50% 50%,#28365d 0 42%,#11172e 44% 63%,#66718b 65% 72%,#151515 75%);box-shadow:0 0 0 2px #111,0 3px 9px #000b;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #e9edf8;background:radial-gradient(circle at 35% 30%,#53699d,#1b2345 70%);box-shadow:inset 0 0 0 2px #111,0 2px 6px #000b;pointer-events:none}
+.actions{position:absolute;right:2.5%;bottom:3%;display:grid;grid-template-columns:repeat(3,44px);gap:5px;pointer-events:auto;width:142px;max-width:42vw;justify-content:center;align-items:center}
+button{border:2px solid #f4f4f4;outline:1px solid #171717;background:radial-gradient(circle at 35% 25%,#4b4b55,#17171d 68%);color:white;border-radius:50%;width:46px;height:46px;font-weight:900;font-size:17px;box-shadow:inset 0 0 0 2px #777,0 3px 7px #000b;touch-action:none;text-shadow:0 2px 3px #000}
+button:active,.held{background:radial-gradient(circle at 35% 25%,#4d8ab8,#142c51 70%);transform:scale(.94)}
+.actions button{width:42px;height:42px;aspect-ratio:1;font-size:17px;padding:0;border-width:2px}
+#pause{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:3;width:42px;height:42px;font-size:20px;background:radial-gradient(circle,#35436e,#10172e);pointer-events:auto}
+#pause:active{transform:translateX(-50%) scale(.94)}
+#hint{bottom:155px}
+@media(max-width:650px){
+ .pad{width:94px;height:94px;left:2%;bottom:4%}
+ #stick{width:42px;height:42px}
+ .actions{right:1.5%;bottom:2%;grid-template-columns:repeat(3,39px);gap:4px;width:125px;max-width:40vw}
+ .actions button{width:38px;height:38px;font-size:15px}
+ #hint{bottom:112px;font-size:8px}
+ #pause{width:38px;height:38px;font-size:18px}
+}
+#hint{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);font-size:11px;color:#dce8ff;text-shadow:0 1px 3px #000;white-space:nowrap}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#070d1dcc;padding:20px;z-index:5}#rotate{display:none;position:fixed;inset:0;z-index:10;background:#080d1c;color:#fff;align-items:center;justify-content:center;text-align:center;padding:28px;font-weight:800;font-size:22px;line-height:1.8}@media(orientation:portrait){#rotate{display:flex}#hud,#status,#hint,#controls{opacity:.18}}
+.card{max-width:440px;width:100%;background:linear-gradient(145deg,#18264a,#10152b);border:1px solid #ffffff40;border-radius:18px;padding:22px;text-align:center;box-shadow:0 18px 60px #0009}
+.card h1{font-size:24px;margin:0 0 8px;color:#ffe27a}.card p{line-height:1.7;color:#d8e2ff}.primary{border-radius:12px;width:auto;height:auto;padding:12px 24px;background:#f2a52b;color:#161326;font-size:16px}
+.small{font-size:11px;color:#aebcdb}
+@media(min-width:800px){button{width:48px;height:48px}.actions button{width:44px;height:44px}}
+
+/* Compact arcade layout refinement */
+#hint{bottom:108px;max-width:72vw;text-align:center;white-space:normal}
+.actions button{min-width:0}
+@media(max-width:650px){
+ #hint{bottom:104px;font-size:8px;line-height:1.3}
+ .actions{grid-template-columns:repeat(3,36px);width:116px;gap:3px}
+ .actions button{width:35px;height:35px;font-size:14px}
+ .pad{width:88px;height:88px}
+ #stick{width:39px;height:39px}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="rotate"><div><span style="font-size:54px">📱 ↻</span><br>أدر هاتفك إلى الوضع الأفقي<br><small style="font-size:14px;font-weight:500">اللعبة مصممة للشاشة الأفقية</small></div></div>
+<div id="hud">
+ <div class="panel"><div class="name">غوكو — المقاتل</div><div class="bar"><div id="playerFill" class="fill"></div></div></div>
+ <div class="panel"><div class="name">خصم التدريب</div><div class="bar"><div id="enemyFill" class="fill"></div></div></div>
+ <div class="panel"><div class="name">طاقة الكي</div><div class="bar"><div id="energyFill" class="fill" style="background:linear-gradient(90deg,#35bfff,#d7f8ff)"></div></div></div>
+</div>
+<div id="status">ساحة التدريب — المستوى 1</div>
+<div id="hint">عصا الحركة: يمين/يسار/طيران • ✊ ضرب • 🛡 دفاع • 〰 تفادي • ● كي • ◉ شحن • ☄ شعاع • ✦ تحوّل</div>
+<button id="pause" aria-label="إيقاف مؤقت">Ⅱ</button>
+<div id="controls">
+ <div class="pad" id="joystick" aria-label="عصا الحركة"><div id="stick"></div></div>
+ <div class="actions">
+  <button data-key="attack" title="ضرب" aria-label="ضرب">✊</button>
+  <button data-key="block" title="دفاع" aria-label="دفاع">🛡</button>
+  <button data-key="evade" title="تفادي" aria-label="تفادي">〰</button>
+  <button data-key="transform" title="تحوّل" aria-label="تحوّل">✦</button>
+  <button data-key="ki" title="كرة كي" aria-label="كرة كي">●</button>
+  <button data-key="charge" title="شحن الطاقة" aria-label="شحن الطاقة">◉</button>
+  <button data-key="beam" title="كاميهاميها" aria-label="كاميهاميها">☄</button>
+  <button data-key="dash" title="اندفاع" aria-label="اندفاع">➤</button>
+  <button data-key="resetDummy" id="resetDummy" type="button" title="إعادة الهدف" aria-label="إعادة الهدف">↻</button>
+ </div>
+</div>
+<div id="overlay">
+ <div class="card">
+  <h1>Dragon Ball Ultimate Battle 2D</h1>
+  <p>اختر مقاتلك وساحة القتال، ثم ابدأ تحدي الجولات المتتالية.</p>
+  <div class="pickers">
+   <label>المقاتل
+    <select id="fighterChoice"><option value="goku">غوكو — متوازن</option><option value="vegeta">فيجيتا — هجوم أقوى</option><option value="piccolo">بيكولو — طاقة أكبر</option></select>
+   </label>
+   <label>ساحة القتال
+    <select id="stageChoice"><option value="0">صحراء الصخور</option><option value="1">سهول ناميك</option><option value="2">كوكب كايو</option></select>
+   </label>
+   <label>نمط اللعب
+    <select id="modeChoice"><option value="battle">قتال الجولات</option><option value="training">وضع التدريب</option></select>
+   </label>
+  </div>
+  <button class="primary" id="start">ابدأ القتال</button>
+  <p class="small">نسخة جماهيرية تجريبية غير رسمية برسومات Pixel Art أصلية مؤقتة.</p>
+ </div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2)/3;W=innerWidth;H=innerHeight;canvas.width=Math.max(1,Math.floor(W*dpr));canvas.height=Math.max(1,Math.floor(H*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false}
+addEventListener('resize',resize);resize();
+const keys={left:false,right:false,up:false,attack:false,ki:false,charge:false,beam:false,dash:false,transform:false,block:false,evade:false};
+const keyMap={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',z:'attack',x:'ki',c:'charge',v:'beam',Shift:'dash',t:'transform',b:'block',e:'evade'};
+addEventListener('keydown',e=>{const k=keyMap[e.key];if(k){e.preventDefault();keys[k]=true}});
+addEventListener('keyup',e=>{const k=keyMap[e.key];if(k){e.preventDefault();keys[k]=false}});
+document.querySelectorAll('button[data-key]').forEach(b=>{
+ const k=b.dataset.key;
+ const on=e=>{e.preventDefault();if(k!=='resetDummy'){keys[k]=true;b.classList.add('held')}};
+ const off=e=>{e.preventDefault();if(k!=='resetDummy'){keys[k]=false;b.classList.remove('held')}};
+ b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));
+});
+const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
+let joyPointer=null;
+function moveStick(e){
+ const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.32,len=Math.hypot(dx,dy);
+ if(len>lim){dx=dx/len*lim;dy=dy/len*lim}
+ stick.style.left=`calc(50% + ${dx}px)`;stick.style.top=`calc(50% + ${dy}px)`;
+ keys.left=dx < -13;keys.right=dx > 13;keys.up=dy < -18;
+}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);moveStick(e)});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveStick(e)});
+function releaseStick(e){if(e.pointerId!==joyPointer)return;joyPointer=null;keys.left=keys.right=keys.up=false;stick.style.left='50%';stick.style.top='50%'}
+joystick.addEventListener('pointerup',releaseStick);joystick.addEventListener('pointercancel',releaseStick);
+const player={x:W*.28,y:H*.62,vx:0,vy:0,hp:100,max:100,face:1,energy:100,form:0,attackCd:0,kiCd:0,beamCd:0,dashCd:0,inv:0,anim:'idle',animTime:0,damage:9};
+const enemy={x:W*.75,y:H*.62,hp:100,max:100,face:-1,hit:0,attackCd:0};
+let shots=[],sparks=[],started=false,won=false,lost=false,last=0,world=0,stageIndex=0,round=1;
+let fighterType='goku',gameMode='battle',trainingHits=0,trainingDamage=0,paused=false;
+const fighterData={
+ goku:{name:'غوكو',gi:'#f06a22',pants:'#243e9c',hair:'#17121b',energy:'#ffb72e',damage:9},
+ vegeta:{name:'فيجيتا',gi:'#315cbd',pants:'#202b62',hair:'#20202b',energy:'#7bbcff',damage:12},
+ piccolo:{name:'بيكولو',gi:'#42a85c',pants:'#6946a0',hair:'#243d30',energy:'#76ed8d',damage:8}
+};
+const stages=[
+ {name:'صحراء الصخور',sky:['#16254b','#597ca6','#f3b16e'],ground:'#d49b57',mount:'#304d70',accent:'#a86f3d'},
+ {name:'سهول ناميك',sky:['#174c75','#55b7a1','#c6e77c'],ground:'#75bd79',mount:'#287c72',accent:'#3e936c'},
+ {name:'كوكب كايو',sky:['#160f38','#553b86','#d18baf'],ground:'#a36f9a',mount:'#40306b',accent:'#76517e'}
+];
+function floorY(){return H*.78}
+function aura(x,y,r,color,alpha=.3){let g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.globalAlpha=alpha;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+function drawFighter(x,y,face,hero,form=0,hit=0,state='idle',energy=0){
+ ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(face,1);
+ const t=performance.now()/1000;
+ const active = hero ? state : 'idle';
+ const bob = active==='idle' ? Math.round(Math.sin(t*3.2)*2) :
+             active==='walk' ? Math.round(Math.sin(t*13)*3) :
+             active==='fly' ? Math.round(Math.sin(t*10)*2) :
+             active==='charge' ? Math.round(Math.sin(t*16)*2) : 0;
+ if(hero && active==='charge'){aura(x,y-42,55+Math.sin(t*15)*9,form?'#dffaff':'#66caff',.38);}
+ const style=hero?fighterData[fighterType]:{gi:'#294fa8',pants:'#172b62',hair:'#20202b',energy:'#48a9ff'};
+ const skin='#f1bd91', shadow='#b86e56', gi=style.gi;
+ const hair=hero?(form?'#eaf7ff':style.hair):'#20202b';
+ const auraColor=hero?(form?'#d9f7ff':style.energy):'#48a9ff';
+ if(hero){
+   aura(x,y-43,form?91:59,auraColor,form?.29:.18);
+   // jagged pixel aura shards
+   ctx.globalAlpha=.75;ctx.fillStyle=form?'#e8fbff':'#ffdc72';
+   for(let i=0;i<7;i++){let xx=-34+i*11,hh=13+Math.round(Math.abs(Math.sin(t*8+i))*22);ctx.fillRect(xx,-43-hh,3,hh)}
+   ctx.globalAlpha=1;
+ }
+ // shadow and foot position
+ ctx.fillStyle='#08132699';ctx.fillRect(-25,1,50,6);
+ // legs: stance changes subtly while moving
+ const step=Math.round(Math.sin(t*9)*2);
+ ctx.fillStyle=style.pants;
+ ctx.fillRect(-15,-25+step,12,22);ctx.fillRect(4,-25-step,12,22);
+ ctx.fillStyle=hero?'#f5f1e9':'#f0f0f0';
+ ctx.fillRect(-18,-6+step,17,7);ctx.fillRect(3,-6-step,18,7);
+ ctx.fillStyle='#d4a12f';ctx.fillRect(-18,-13+step,17,3);ctx.fillRect(3,-13-step,18,3);
+ ctx.fillStyle='#fff';ctx.fillRect(-16,-5+step,5,2);ctx.fillRect(8,-5-step,5,2);
+ // torso with gi folds
+ ctx.fillStyle=gi;ctx.fillRect(-16,-55+bob,32,32);ctx.fillRect(-20,-49+bob,7,20);ctx.fillRect(13,-49+bob,7,20);
+ // pixel-art highlights, folds and side shadows
+ ctx.fillStyle='#ffffff30';ctx.fillRect(-13,-53+bob,5,24);ctx.fillRect(10,-52+bob,3,15);
+ ctx.fillStyle='#241d39';ctx.fillRect(-16,-27+bob,32,4);
+ ctx.fillStyle='#00000030';ctx.fillRect(11,-48+bob,5,20);ctx.fillRect(-16,-48+bob,3,17);
+ ctx.fillStyle=hero?'#243f9c':'#d7dce8';ctx.fillRect(-15,-31+bob,30,7);
+ ctx.fillStyle=hero?'#f4b72f':'#f3d65b';ctx.fillRect(-5,-29+bob,10,4);
+ ctx.fillStyle='#fff4cf';ctx.fillRect(-12,-52+bob,3,12);ctx.fillRect(9,-52+bob,3,12);
+ ctx.fillStyle='#3b3150';ctx.fillRect(-4,-50+bob,8,3);
+ // arms and gloves
+ ctx.fillStyle=skin;
+ if(active==='punch'){ctx.fillRect(12,-51+bob,23,8);ctx.fillRect(-23,-49+bob,8,17)}
+ else if(active==='charge'){ctx.fillRect(-29,-58+bob,8,18);ctx.fillRect(21,-58+bob,8,18)}
+ else if(active==='blast'){ctx.fillRect(10,-49+bob,24,8);ctx.fillRect(-23,-49+bob,8,17)}
+ else if(active==='fly'){ctx.fillRect(-30,-48+bob,15,8);ctx.fillRect(15,-48+bob,15,8)}
+ else{ctx.fillRect(-23,-49+bob,8,17);ctx.fillRect(15,-48+bob,8,17)}
+ ctx.fillStyle=shadow;ctx.fillRect(-23,-35+bob,8,3);ctx.fillRect(15,-34+bob,8,3);
+ ctx.fillStyle=hero?'#f1f0e8':'#f5f5f5';
+ if(active==='punch'||active==='blast')ctx.fillRect(31,-53+bob,9,8);
+ else {ctx.fillRect(-24,-32+bob,9,7);ctx.fillRect(15,-31+bob,9,7)}
+ ctx.fillStyle='#ffffff';ctx.fillRect(-23,-32+bob,4,2);ctx.fillRect(16,-31+bob,4,2);
+ // neck, face, eyebrows
+ ctx.fillStyle=skin;ctx.fillRect(-6,-61+bob,12,9);ctx.fillRect(-12,-76+bob,24,19);
+ ctx.fillStyle='#ffd5ae';ctx.fillRect(-9,-74+bob,15,5);ctx.fillRect(-7,-66+bob,11,3);
+ ctx.fillStyle=shadow;ctx.fillRect(-12,-62+bob,4,5);ctx.fillRect(8,-62+bob,4,4);
+ ctx.fillStyle='#fff';ctx.fillRect(1,-69+bob,7,4);ctx.fillStyle='#1b2438';ctx.fillRect(5,-69+bob,3,4);
+ ctx.fillStyle='#2b1b25';ctx.fillRect(0,-72+bob,9,2);ctx.fillRect(-8,-72+bob,6,2);
+ ctx.fillStyle='#8c4d48';ctx.fillRect(-2,-61+bob,5,2);
+ ctx.fillStyle='#35252b';ctx.fillRect(0,-73+bob,9,2);
+ ctx.fillStyle='#fff';ctx.fillRect(2,-70+bob,2,1);
+ ctx.fillStyle=shadow;ctx.fillRect(-8,-59+bob,5,2);
+ // layered spiky hair silhouette
+ ctx.fillStyle=hair;
+ ctx.fillRect(-14,-79+bob,28,9);
+ ctx.fillRect(-17,-85+bob,10,10);ctx.fillRect(-10,-91+bob,9,13);
+ ctx.fillRect(-3,-98+bob,9,17);ctx.fillRect(4,-91+bob,9,13);
+ ctx.fillRect(11,-86+bob,10,10);ctx.fillRect(15,-80+bob,8,8);
+ // extra stepped spikes and bright pixel highlights
+ ctx.fillRect(-19,-83+bob,5,7);ctx.fillRect(-5,-101+bob,5,5);ctx.fillRect(8,-94+bob,5,5);
+ ctx.fillStyle=form?'#ffffff':'#77717c';
+ ctx.fillRect(-8,-87+bob,5,2);ctx.fillRect(2,-95+bob,4,2);ctx.fillRect(12,-84+bob,4,2);
+ if(form){ctx.fillStyle='#bdeeff';ctx.fillRect(-10,-91+bob,5,3);ctx.fillRect(0,-98+bob,5,3);ctx.fillRect(9,-91+bob,5,3)}
+ // extra crisp pixel-art shading and character-specific costume details
+ ctx.fillStyle='#11182b';ctx.fillRect(-15,-25+bob,30,3);
+ ctx.fillStyle='#f8d46b';ctx.fillRect(-7,-30+bob,14,3);ctx.fillRect(-2,-34+bob,4,5);
+ ctx.fillStyle='#ffffff55';ctx.fillRect(-14,-47+bob,3,11);ctx.fillRect(11,-46+bob,3,8);
+ // layered cheek, nose and jaw pixels
+ ctx.fillStyle='#d98f78';ctx.fillRect(-10,-63+bob,3,4);ctx.fillRect(7,-63+bob,3,4);
+ ctx.fillStyle='#5b3438';ctx.fillRect(-1,-62+bob,4,2);
+ // extra separated hair spikes and highlights for a sharper anime silhouette
+ ctx.fillStyle=hair;ctx.fillRect(-18,-88+bob,6,8);ctx.fillRect(-11,-96+bob,7,8);
+ ctx.fillRect(-2,-104+bob,7,8);ctx.fillRect(7,-99+bob,7,8);ctx.fillRect(14,-90+bob,7,8);
+ ctx.fillStyle=form?'#f8ffff':'#a9a6b4';
+ ctx.fillRect(-14,-88+bob,4,2);ctx.fillRect(-5,-98+bob,4,2);ctx.fillRect(6,-94+bob,4,2);
+ // small fabric seams and wrist bands
+ ctx.fillStyle='#f5d06b';ctx.fillRect(-23,-35+bob,8,3);ctx.fillRect(15,-34+bob,8,3);
+ ctx.fillStyle='#ffffff55';ctx.fillRect(-12,-22+bob,2,13);ctx.fillRect(9,-22+bob,2,13);
+ // hit flash
+ if(hit>0){ctx.globalAlpha=.4;ctx.fillStyle='#fff';ctx.fillRect(-26,-98,52,99)}
+ ctx.restore();
+}
+function drawBackground(){
+ const st=stages[stageIndex],g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,st.sky[0]);g.addColorStop(.62,st.sky[1]);g.addColorStop(1,st.sky[2]);
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // blocky clouds and distant mountain silhouettes
+ ctx.fillStyle='#ffffff22';
+ for(let i=0;i<4;i++){let cx=(i*237+80+(performance.now()*.008)%W)%(W+80)-40,cy=H*(.15+(i%2)*.1);
+  ctx.fillRect(cx,cy,42,7);ctx.fillRect(cx+10,cy-6,25,7);ctx.fillRect(cx+28,cy+7,24,5)}
+ ctx.fillStyle=st.mount;ctx.beginPath();ctx.moveTo(0,floorY());
+ for(let x=0;x<=W+100;x+=75)ctx.lineTo(x,floorY()-55-Math.sin(x*.012+stageIndex)*42);
+ ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ // distant pixel cliffs / trees
+ for(let i=0;i<Math.ceil(W/150)+1;i++){
+  const x=i*150+25;
+  ctx.fillStyle=st.accent;ctx.fillRect(x,floorY()-48,26,48);
+  ctx.fillRect(x-8,floorY()-36,42,10);ctx.fillRect(x+5,floorY()-62,12,14);
+ }
+ ctx.fillStyle=st.ground;ctx.fillRect(0,floorY(),W,H-floorY());
+ ctx.fillStyle=st.accent;
+ for(let x=0;x<W;x+=54){ctx.fillRect(x,floorY()+18,28,4);ctx.fillRect(x+20,floorY()+48,18,3);ctx.fillRect(x+7,floorY()+72,8,3)}
+ // chunky sun / planet
+ ctx.fillStyle='#fff4b455';ctx.fillRect(W*.78,H*.15,38,38);
+ ctx.fillRect(W*.78+8,H*.15-7,22,52);ctx.fillRect(W*.78-7,H*.15+8,52,22);
+ // foreground platform pixels
+ ctx.fillStyle='#ffffff18';ctx.fillRect(0,floorY(),W,4);
+}
+function drawShot(s){
+ if(s.beam){
+   ctx.save();ctx.globalAlpha=.78;aura(s.x,s.y,42,s.color,.5);
+   ctx.fillStyle=s.color;ctx.fillRect(Math.min(s.x,s.x-s.vx*7),s.y-13,Math.abs(s.vx*7),26);
+   ctx.fillStyle='#fff';ctx.fillRect(Math.min(s.x,s.x-s.vx*7),s.y-4,Math.abs(s.vx*7),8);ctx.restore();
+ }else{aura(s.x,s.y,26,s.color,.45);ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x-2,s.y-2,3,0,Math.PI*2);ctx.fill()}
+}
+function draw(){
+ drawBackground();
+ shots.forEach(drawShot);
+ drawFighter(enemy.x,enemy.y,enemy.face,false,0,enemy.hit);
+ drawFighter(player.x,player.y,player.face,true,player.form,player.inv,player.anim,player.energy);
+ sparks.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/22);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1});
+ // training-mode feedback
+ if(gameMode==='training'){
+   ctx.fillStyle='#071326cc';ctx.fillRect(W/2-112,108,224,42);
+   ctx.strokeStyle='#70dfff';ctx.strokeRect(W/2-112,108,224,42);
+   ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.font='bold 13px system-ui';
+   ctx.fillText('التدريب  |  الضربات: '+trainingHits,W/2,125);
+   ctx.font='11px system-ui';ctx.fillText('إجمالي الضرر: '+trainingDamage,W/2,140);
+ }
+ // floating form label
+ if(paused){
+   ctx.fillStyle='#050a18aa';ctx.fillRect(0,0,W,H);
+   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText('إيقاف مؤقت',W/2,H/2);
+   ctx.font='16px system-ui';ctx.fillText('اضغط زر الإيقاف للمتابعة',W/2,H/2+32);
+ }
+ if(player.form){ctx.fillStyle='#e8f7ff';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('الغريزة الفائقة — طور تجريبي',player.x,player.y-108)}
+ if(player.anim==='punch'){ctx.strokeStyle='#fff0a8';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(player.x+player.face*25,player.y-48);ctx.lineTo(player.x+player.face*62,player.y-58);ctx.stroke()}
+}
+function spark(x,y,color){for(let i=0;i<9;i++)sparks.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,life:22,r:2+Math.random()*3,color})}
+function update(dt){
+ if(!started||won||lost||paused)return;
+ let speed=3.3*(player.form?1.22:1);
+ if(keys.left){player.vx=-speed;player.face=-1}else if(keys.right){player.vx=speed;player.face=1}else player.vx*=.78;
+ if(keys.up)player.vy=-3.2; else player.vy+=.18;
+ player.anim = keys.charge ? 'charge' : keys.beam ? 'blast' : keys.attack ? 'punch' :
+               keys.up ? 'fly' : (keys.left||keys.right) ? 'walk' : 'idle';
+ player.animTime += dt;
+ if(keys.dash&&player.dashCd<=0){player.vx=player.face*10;player.dashCd=45;spark(player.x,player.y-30,'#8cecff')}
+ if(keys.charge){player.energy=Math.min(100,player.energy+.42);if(Math.random()<.22)spark(player.x+(Math.random()-.5)*34,player.y-55,'#83eaff')}
+ if(keys.transform&&!player.form&&player.energy>=25){player.form=1;player.energy-=25;spark(player.x,player.y-40,'#dff8ff');document.getElementById('status').textContent='تم تفعيل الغريزة الفائقة!'}
+ if(keys.beam&&player.beamCd<=0&&player.energy>=35){player.beamCd=105;player.energy-=35;shots.push({x:player.x+player.face*35,y:player.y-47,vx:player.face*13,life:18,color:player.form?'#e9fbff':'#55c9ff',beam:true});spark(player.x+player.face*34,player.y-47,'#dffaff')}
+ if(keys.attack&&player.attackCd<=0){player.attackCd=24;if(Math.abs(player.x-enemy.x)<76&&Math.abs(player.y-enemy.y)<60){
+ const dealt=player.form?player.damage+4:player.damage;enemy.hp=Math.max(0,enemy.hp-dealt);enemy.hit=8;
+ if(gameMode==='training'){trainingHits++;trainingDamage+=dealt}
+ spark(enemy.x,enemy.y-40,'#ffe28a')}}
+ if(keys.ki&&player.kiCd<=0&&player.energy>=8){player.kiCd=38;player.energy-=8;shots.push({x:player.x+player.face*30,y:player.y-45,vx:player.face*7,life:100,color:player.form?'#e5f8ff':'#58bfff'})}
+ player.x+=player.vx;player.y+=player.vy;
+ player.x=Math.max(28,Math.min(W-28,player.x));player.y=Math.min(floorY(),Math.max(H*.25,player.y));
+ if(player.y>=floorY())player.vy=0;
+ // In training mode the target stays still and never attacks.
+ enemy.face=player.x<enemy.x?-1:1;
+ const dx=player.x-enemy.x,dy=player.y-enemy.y;
+ if(gameMode==='battle'){
+   if(Math.abs(dx)>65)enemy.x+=Math.sign(dx)*1.25;
+   if(Math.abs(dy)>30)enemy.y+=Math.sign(dy)*.8;
+   enemy.y=Math.min(floorY(),Math.max(H*.25,enemy.y));
+   if(enemy.attackCd<=0&&Math.abs(dx)<65&&Math.abs(dy)<55){
+     enemy.attackCd=70;
+     const dodged=keys.evade&&player.dashCd<=0;
+     const guarded=keys.block,damage=guarded?2:(player.form?4:7);
+     if(dodged){player.vx=player.face*-8;player.inv=24;player.dashCd=48}
+     else{player.hp=Math.max(0,player.hp-damage);player.inv=guarded?14:8}
+     spark(player.x,player.y-35,dodged?'#d9f7ff':guarded?'#8cecff':'#ff6666')
+   }
+ }
+ shots=shots.filter(s=>{s.x+=s.vx;s.life--;if(Math.abs(s.x-enemy.x)<(s.beam?48:28)&&Math.abs(s.y-(enemy.y-42))<(s.beam?48:35)){
+ const dealt=s.beam?32:16;enemy.hp=Math.max(0,enemy.hp-dealt);enemy.hit=8;
+ if(gameMode==='training'){trainingHits++;trainingDamage+=dealt}
+ spark(enemy.x,enemy.y-40,s.color);return false}return s.life>0&&s.x>-40&&s.x<W+40});
+ sparks.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--});sparks=sparks.filter(p=>p.life>0);
+ ['attackCd','kiCd','beamCd','dashCd','inv'].forEach(k=>player[k]=Math.max(0,player[k]-1));enemy.attackCd=Math.max(0,enemy.attackCd-1);enemy.hit=Math.max(0,enemy.hit-1);
+ if(!keys.charge)player.energy=Math.min(100,player.energy+.04);
+ document.getElementById('energyFill').style.width=player.energy+'%';
+ if(enemy.hp<=0 && gameMode==='training'){
+   enemy.hp=enemy.max;enemy.hit=0;enemy.x=Math.min(W-80,Math.max(80,enemy.x));spark(enemy.x,enemy.y-40,'#8cecff');
+ }
+ if(enemy.hp<=0 && gameMode==='battle'){
+   round++;stageIndex=(stageIndex+1)%stages.length;
+   enemy.hp=100+Math.min(60,(round-2)*15);enemy.max=enemy.hp;enemy.x=W*.76;enemy.y=floorY();
+   player.hp=Math.min(player.max,player.hp+18);player.energy=Math.min(100,player.energy+25);
+   document.getElementById('enemyFill').style.width='100%';
+   document.getElementById('status').textContent='الجولة '+round+' — '+stages[stageIndex].name;
+   spark(enemy.x,enemy.y-40,'#ffe27a');
+ }
+ if(player.hp<=0 && gameMode==='battle'){lost=true;document.getElementById('status').textContent='انتهت الجولة';showEnd('انتهت الجولة','حاول مرة أخرى واستخدم الاندفاع والطيران لتفادي الخصم.')}
+ if(gameMode==='training')player.hp=player.max;
+ document.getElementById('playerFill').style.width=(player.hp/player.max*100)+'%';document.getElementById('enemyFill').style.width=(enemy.hp/enemy.max*100)+'%';
+}
+function showEnd(title,msg){const o=document.getElementById('overlay');o.style.display='flex';o.querySelector('h1').textContent=title;o.querySelector('p').textContent=msg;o.querySelector('button').textContent='العب مجددًا';o.querySelector('button').onclick=()=>location.reload()}
+document.getElementById('pause').onclick=()=>{if(started){paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ'}};
+document.getElementById('start').onclick=()=>{
+ fighterType=document.getElementById('fighterChoice').value;
+ stageIndex=Number(document.getElementById('stageChoice').value)||0;
+ player.damage=fighterData[fighterType].damage;
+ document.querySelector('#hud .panel .name').textContent=fighterData[fighterType].name+' — المقاتل';
+ gameMode=document.getElementById('modeChoice').value;
+ round=1;trainingHits=0;trainingDamage=0;enemy.hp=enemy.max=100;enemy.x=W*.76;enemy.y=floorY();
+ player.hp=player.max=100;player.energy=100;
+ document.getElementById('playerFill').style.width='100%';document.getElementById('enemyFill').style.width='100%';
+ document.getElementById('status').textContent=gameMode==='training'?'وضع التدريب — الخصم ثابت ولا يهاجم':'الجولة 1 — '+stages[stageIndex].name;
+ document.querySelectorAll('#hud .panel .name')[1].textContent=gameMode==='training'?'هدف التدريب':'خصم القتال';
+ document.getElementById('overlay').style.display='none';started=true
+};
+document.getElementById('resetDummy').onclick=()=>{
+ if(gameMode==='training'){
+   enemy.hp=enemy.max=100;enemy.hit=0;enemy.x=W*.76;enemy.y=floorY();
+   trainingHits=0;trainingDamage=0;
+   document.getElementById('enemyFill').style.width='100%';
+   document.getElementById('status').textContent='تمت إعادة هدف التدريب';
+ }
+};
+function loop(t){let dt=Math.min(32,t-last);last=t;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
